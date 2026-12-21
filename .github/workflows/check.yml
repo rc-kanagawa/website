@@ -1,0 +1,23 @@
+name: Check site
+# PR のたびに実行。リンク切れ・危険なリンク形式・検索インデックスのずれを検査する。
+on:
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check links and HTML basics
+        run: python3 -I scripts/check_site.py "$RUNNER_TEMP/summary.md"
+      - name: Show shop counts in the run summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/summary.md" ]; then cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Check search-index.json matches the shop pages
+        run: python3 -I scripts/build_search_index.py --check

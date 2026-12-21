@@ -1,0 +1,37 @@
+name: Deploy to Sakura
+# main に public/ の変更が入ったら、さくらのサーバーへアップロードする。
+# 変数 DEPLOY_ENABLED が 'true' になるまでは何もしない(誤公開防止)。
+on:
+  push:
+    branches: [main]
+    paths: ['public/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-sakura
+  cancel-in-progress: false
+jobs:
+  check:
+    if: vars.DEPLOY_ENABLED == 'true'
+    uses: ./.github/workflows/check.yml
+  deploy:
+    needs: check
+    if: vars.DEPLOY_ENABLED == 'true' && github.repository == 'rc-kanagawa/website'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Upload public/ to Sakura (FTPS)
+        uses: SamKirkland/FTP-Deploy-Action@110f9186c050f71550953127052e77650219c287 # v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./public/
+          server-dir: ${{ vars.FTP_SERVER_DIR }}
+          # 差分のみ送る。サーバー側の他のファイルは消さない(dangerous-clean-slate は使わない)
+          dangerous-clean-slate: false
