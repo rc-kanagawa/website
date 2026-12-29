@@ -1,42 +1,39 @@
 # rc-kanagawa.com
 
-TOTOリモデルクラブかながわ店会の静的サイトです。HTMLを直接編集し、GitHub Actionsでさくらのレンタルサーバーへ反映します。
+TOTOリモデルクラブかながわ店会の静的サイトです。`public/` のHTMLを更新し、GitHub Actionsでさくらのレンタルサーバーへ反映する構成を準備しています。
 
-> **現在はテスト段階です。** `rc-kanagawa.com`(団体契約のサーバー)には反映しません。反映先は作成者個人のさくらの契約を想定しています。詳しくは [docs/handoff.md](docs/handoff.md)。
+> **現在はテスト段階です。** 団体契約の本番サーバーには反映しません。`DEPLOY_ENABLED` が未設定または `true` 以外の状態を維持してください。過去のテスト環境の経緯は [docs/handoff.md](docs/handoff.md) を参照。
 
-## しくみ
+## 予定している運用
 
-```
-更新担当者(AIエージェント)が public/ のHTMLを編集してPRを作る
-   ↓
-PR で自動チェック(check.yml): リンク切れ・危険なリンク・検索データのずれ
-   ↓
-管理者がGitHub上で内容を確認して Merge
-   ↓
-deploy.yml が public/ をさくらへアップロード(FTPS・差分のみ)
-```
+1. 更新担当者がブラウザ上のクラウドAIへ編集を依頼する。AIは新しいブランチで作業し、PRを作成する。
+2. GitHub Actionsで自動チェックを行い、Cloudflare Pagesで変更内容のプレビューを提供する。
+3. 公開責任者がメールのリンクからプレビューを確認し、明示的に承認する。変更された場合は再承認する。
+4. 承認連携による確認とGitHubの保護ルールを通過した内容のみをmainへ反映し、さくらへ公開する。
+
+Cloudflareの連携・承認処理は構築および検証後に有効化する。編集担当者やAIは自分で承認・マージ・公開しない。
 
 ## フォルダ
 
 | パス | 内容 |
 | --- | --- |
 | `public/` | 公開するファイル一式。ここがそのままサーバーの公開フォルダになる |
-| `scripts/` | 検索データの再生成、PR用のチェック(Python標準機能のみ) |
-| `.github/workflows/` | `check.yml`(PRチェック)、`deploy.yml`(さくらへ反映) |
+| `scripts/` | 検索データの再生成、PR用のチェック（Python標準機能のみ） |
+| `.github/workflows/` | `check.yml`（PRチェック）、`deploy.yml`（さくらへ反映） |
 | `AGENTS.md` | 更新担当者のAI向けルール |
 | `docs/` | 引き継ぎ資料 |
 
-旧リポジトリ(Hugo・Googleフォーム方式の試作)は [rc-kanagawa/website-archive](https://github.com/rc-kanagawa/website-archive) に保管しています(非公開・読み取り専用)。
+旧リポジトリ（Hugo・Googleフォーム方式の試作）は [rc-kanagawa/website-archive](https://github.com/rc-kanagawa/website-archive) に保管しています（非公開・読み取り専用）。
 
-## 管理者の初期設定(最初の1回)
+## 管理者の初期設定（構築中）
 
-1. **Secrets**(Settings → Secrets and variables → Actions → Secrets): `FTP_SERVER`、`FTP_USERNAME`、`FTP_PASSWORD`。公開フォルダだけに権限を絞った追加FTPアカウントを使う。
-2. **Variables**(同じ画面の Variables): `FTP_SERVER_DIR`(サーバー上の公開フォルダ。末尾は `/`)、`DEPLOY_ENABLED`(`true` にするまで自動反映は動かない)。
-3. **main の保護**(Settings → Rules → Rulesets): PR必須、承認1件以上、`check` の成功必須、直接push禁止。
-4. **共同作業者**: 更新担当者には Write 権限、管理者には Admin 権限。
-5. (任意)**プレビュー**: Cloudflare Pages を `public/` を公開フォルダとして連携すると、PRごとに見た目を確認できるURLが付く。
+- リポジトリは `rc-kanagawa/website` の1つを利用する。`main` をRulesetsで保護し、PR、自動チェック、指定された承認処理を必須化する。
+- 本番用の接続情報は Settings → Environments → `sakura-production` の環境シークレットに登録する。Repository secretsには登録しない。このEnvironmentは `main` ブランチだけが利用できるよう制限する。
+- 現行の転送プログラムはFTPS方式。SFTPへの変更を含め、団体契約の本番サーバーの接続方式、接続情報、公開フォルダ、権限、バックアップを確認してから設定する。過去のテスト用接続情報を本番に流用しない。
+- `DEPLOY_ENABLED` はリポジトリ変数。承認処理、権限制限、テスト転送、および本番接続先の確認が完了するまで有効化しない。
+- 編集担当者は必要最小限の権限で招待し、管理者・公開責任者と分離する。秘密情報や個人連絡先は公開リポジトリに記載しない。
 
-## ローカルでの確認(任意)
+## ローカルでの確認（任意）
 
 ```bash
 python3 -I scripts/check_site.py
