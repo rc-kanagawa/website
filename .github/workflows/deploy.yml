@@ -1,6 +1,6 @@
 name: Deploy to Sakura
 # main に public/ の変更が入ったら、さくらのサーバーへアップロードする。
-# 変数 DEPLOY_ENABLED が 'true' になるまでは何もしない(誤公開防止)。
+# DEPLOY_ENABLED が true になるまでは無効。本番接続情報は sakura-production にのみ登録する。
 on:
   push:
     branches: [main]
@@ -13,11 +13,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: vars.DEPLOY_ENABLED == 'true' && github.repository == 'rc-kanagawa/website' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/check.yml
   deploy:
     needs: check
-    if: vars.DEPLOY_ENABLED == 'true' && github.repository == 'rc-kanagawa/website'
+    if: vars.DEPLOY_ENABLED == 'true' && github.repository == 'rc-kanagawa/website' && github.ref == 'refs/heads/main'
+    environment: sakura-production
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
